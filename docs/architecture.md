@@ -21,3 +21,10 @@ Add richer structural analysis and repository context retrieval, then connect LL
 ## Repository context analysis
 
 Static imports are resolved against the scanned Python modules to produce local dependency edges and per-file external dependency lists. This graph supports later bug localization and retrieval of relevant code context. It does not execute or import project code.
+
+
+## Static analysis rules
+
+After AST parsing, a deterministic rule visitor reports potential issues with stable rule IDs, severity, confidence, source location, evidence snippet, and recommendation. Initial rules cover mutable default arguments (PY001), bare except (PY002), broad exception handlers (PY003), eval/exec (PY004), and equality comparison with None (PY005). Findings are explicitly hypotheses, not confirmed defects. The inspection response aggregates findings and severity counts while preserving per-file findings.
+
+The static rule engine is isolated in `app.repository.rules`; it receives source text and an already parsed AST and never imports or executes repository code.
