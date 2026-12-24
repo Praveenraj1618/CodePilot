@@ -1,12 +1,47 @@
 """Execute repository pytest suites inside a constrained Docker container."""
 from __future__ import annotations
 
+import os
+import shutil
 import subprocess
+import tempfile
 import time
+from pathlib import Path
 from typing import Any
 
 from app.core.config import get_settings
 from app.repository.scanner import RepositoryScanError, _resolve_repository
+
+
+IGNORED_COPY_ITEMS = {
+    ".git", ".hg", ".svn", ".venv", "venv", "env", "__pycache__",
+    "node_modules", ".pytest_cache", ".mypy_cache", ".tox", "dist", "build",
+}
+
+
+def copy_repository_for_sandbox(source: Path, destination: Path) -> None:
+    """Copy a repository while excluding symlinks and common local secrets."""
+    def ignore(directory: str, names: list[str]) -> set[str]:
+        ignored = set()
+        for name in names:
+            candidate = Path(directory) / name
+            sensitive = (
+                name == ".env"
+                or (name.startswith(".env.") and name != ".env.example")
+                or name in {".netrc", ".npmrc", ".pypirc", "credentials.json", "id_rsa", "id_ed25519"}
+                or candidate.suffix.lower() in {".pem", ".key", ".p12", ".pfx"}
+            )
+            if name in IGNORED_COPY_ITEMS or candidate.is_symlink() or sensitive:
+                ignored.add(name)
+        return ignored
+
+    shutil.copytree(source, destination, ignore=ignore, symlinks=False)
+    for current, directories, filenames in os.walk(destination):
+        os.chmod(current, 0o755)
+        for filename in filenames:
+            candidate = Path(current) / filename
+            if not candidate.is_symlink():
+                os.chmod(candidate, 0o644)
 
 
 class SandboxExecutionError(RuntimeError):
@@ -80,6 +115,10 @@ def run_tests_in_directory(root_path: str) -> dict[str, Any]:
 
 
 def run_repository_tests(repository_path: str) -> dict[str, Any]:
-    """Resolve a workspace repository and execute its pytest suite in Docker."""
+    """Resolve, sanitize-copy, and execute a repository's pytest suite in Docker."""
     root = _resolve_repository(repository_path)
-    return run_tests_in_directory(str(root))
+    with tempfile.TemporaryDirectory(prefix="codepilot-tests-") as temporary:
+        os.chmod(temporary, 0o755)
+        candidate = Path(temporary) / "repository"
+        copy_repository_for_sandbox(root, candidate)
+        return run_tests_in_directory(str(candidate))
