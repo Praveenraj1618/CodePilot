@@ -72,3 +72,26 @@ def test_execute_tests_endpoint_returns_sandbox_evidence(monkeypatch):
     assert body["status"] == "failed"
     assert body["network"] == "disabled"
     assert body["repository_mount"] == "read-only"
+
+
+def test_sandbox_copy_excludes_local_secrets_and_symlinks(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "module.py").write_text("VALUE = 1", encoding="utf-8")
+    (source / ".env").write_text("LLM_API_KEY=do-not-copy", encoding="utf-8")
+    (source / ".env.example").write_text("LLM_API_KEY=", encoding="utf-8")
+    (source / "credentials.json").write_text("{}", encoding="utf-8")
+    (source / "private.pem").write_text("private", encoding="utf-8")
+    outside = tmp_path / "outside.py"
+    outside.write_text("SECRET = True", encoding="utf-8")
+    (source / "linked.py").symlink_to(outside)
+
+    destination = tmp_path / "copy"
+    sandbox.copy_repository_for_sandbox(source, destination)
+
+    assert (destination / "module.py").exists()
+    assert (destination / ".env.example").exists()
+    assert not (destination / ".env").exists()
+    assert not (destination / "credentials.json").exists()
+    assert not (destination / "private.pem").exists()
+    assert not (destination / "linked.py").exists()
