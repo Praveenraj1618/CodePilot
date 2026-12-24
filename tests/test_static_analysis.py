@@ -38,3 +38,12 @@ def test_clean_source_has_no_static_findings():
     return left + right
 """
     assert analyze_python_source(source, ast.parse(source), "clean.py") == []
+
+
+def test_repository_inspection_returns_findings_for_demo_repository():
+    from app.repository.scanner import inspect_repository
+
+    result = inspect_repository("static_findings")
+    assert result["summary"]["findings"] == 3
+    assert {item["rule_id"] for item in result["findings"]} == {"PY001", "PY002", "PY005"}
+    assert all(item["path"] == "demo.py" for item in result["findings"])
