@@ -71,6 +71,7 @@ async def analyze_repository_endpoint(request: RepositoryAnalyzeRequest) -> dict
             "repository": inventory["repository"],
             "provider": response.provider,
             "model": response.model,
+            "usage": {"input_tokens": response.input_tokens, "output_tokens": response.output_tokens, "latency_ms": response.latency_ms},
             "static_findings": inventory["findings"],
             "analysis": response.content,
             "source_files_reviewed": len(source_files),
