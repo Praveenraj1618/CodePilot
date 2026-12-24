@@ -20,22 +20,41 @@ IGNORED_COPY_ITEMS = {
 
 
 def copy_repository_for_sandbox(source: Path, destination: Path) -> None:
-    """Copy a repository while excluding symlinks and common local secrets."""
+    """Create a bounded, secret-filtered copy for untrusted test execution."""
+    copied_files = 0
+    copied_bytes = 0
+    max_files = 500
+    max_total_bytes = 50_000_000
+    max_file_bytes = 10_000_000
+    max_depth = 16
+
     def ignore(directory: str, names: list[str]) -> set[str]:
         ignored = set()
+        current = Path(directory)
+        depth = len(current.relative_to(source).parts)
         for name in names:
-            candidate = Path(directory) / name
+            candidate = current / name
             sensitive = (
                 name == ".env"
                 or (name.startswith(".env.") and name != ".env.example")
                 or name in {".netrc", ".npmrc", ".pypirc", "credentials.json", "id_rsa", "id_ed25519"}
                 or candidate.suffix.lower() in {".pem", ".key", ".p12", ".pfx"}
             )
-            if name in IGNORED_COPY_ITEMS or candidate.is_symlink() or sensitive:
+            too_deep = candidate.is_dir() and depth >= max_depth
+            if name in IGNORED_COPY_ITEMS or candidate.is_symlink() or sensitive or too_deep:
                 ignored.add(name)
         return ignored
 
-    shutil.copytree(source, destination, ignore=ignore, symlinks=False)
+    def copy_file(src: str, dst: str, *, follow_symlinks: bool = True):
+        nonlocal copied_files, copied_bytes
+        size = Path(src).stat().st_size
+        copied_files += 1
+        copied_bytes += size
+        if size > max_file_bytes or copied_files > max_files or copied_bytes > max_total_bytes:
+            raise SandboxExecutionError("Repository exceeds the sandbox copy limits (500 files / 50 MB total / 10 MB per file).")
+        return shutil.copy2(src, dst, follow_symlinks=False)
+
+    shutil.copytree(source, destination, ignore=ignore, symlinks=False, copy_function=copy_file)
     for current, directories, filenames in os.walk(destination):
         os.chmod(current, 0o755)
         for filename in filenames:
