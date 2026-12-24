@@ -70,3 +70,13 @@ jobs:
             echo "Expected pytest exit code 1, received $status."
             exit 1
           fi
+
+      - name: Confirm known-good candidate passes in Docker
+        shell: bash
+        run: |
+          candidate="$(mktemp -d)"
+          chmod 755 "$candidate"
+          cp -a sample_repositories/buggy_discount/. "$candidate/"
+          (cd "$candidate" && git apply "$GITHUB_WORKSPACE/research/fixtures/discount_fix.patch")
+          docker run --rm --network none --memory 256m --cpus 1.0 --pids-limit 64 --read-only --cap-drop ALL --security-opt no-new-privileges --user 65534:65534 --tmpfs /tmp:rw,noexec,nosuid,size=64m --mount "type=bind,source=$candidate,target=/workspace,readonly" --workdir /workspace codepilot-sandbox:py310 python -m pytest -q -p no:cacheprovider
+          rm -rf "$candidate"
