@@ -17,6 +17,7 @@ def test_openai_compatible_provider_sends_messages_and_parses_response():
             200,
             json={
                 "model": "test-model",
+                "usage": {"prompt_tokens": 10, "completion_tokens": 5},
                 "choices": [{"message": {"content": "Potential issue found."}}],
             },
         )
@@ -30,6 +31,9 @@ def test_openai_compatible_provider_sends_messages_and_parses_response():
     assert result.content == "Potential issue found."
     assert result.model == "test-model"
     assert result.provider == "openai-compatible"
+    assert result.input_tokens == 10
+    assert result.output_tokens == 5
+    assert result.latency_ms is not None
     assert requests[0].url.path == "/v1/chat/completions"
     assert requests[0].headers["Authorization"] == "Bearer test-key"
     assert json.loads(requests[0].content)["messages"][0]["content"] == "Review this code."
