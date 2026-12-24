@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -123,6 +124,7 @@ def _apply_patch(candidate_root: Path, patch: str) -> None:
 
 async def generate_and_verify_patch_async(repository_path: str) -> dict[str, Any]:
     """Async entry point for the bounded execution-guided repair loop."""
+    started = time.perf_counter()
     source_root = _resolve_repository(repository_path)
     inventory = inspect_repository(repository_path, include_source=True)
     allowed_paths = _allowed_source_paths(inventory)
@@ -195,6 +197,7 @@ async def generate_and_verify_patch_async(repository_path: str) -> dict[str, Any
                     "patch": patch,
                     "changed_files": changed_paths,
                     "attempts": attempt,
+                    "elapsed_ms": round((time.perf_counter() - started) * 1000),
                     "execution": execution,
                     "provider": response.provider,
                     "model": response.model,
@@ -215,6 +218,7 @@ async def generate_and_verify_patch_async(repository_path: str) -> dict[str, Any
         "status": "unverified_candidate",
         "patch": last_patch,
         "attempts": attempts_limit,
+        "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "execution": last_execution,
         "error": last_error,
         "usage": {"input_tokens": total_input_tokens, "output_tokens": total_output_tokens, "latency_ms": total_latency_ms},
