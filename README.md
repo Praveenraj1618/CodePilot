@@ -39,3 +39,8 @@ PowerShell example:
 Compare one-shot LLM patch generation, LLM patch generation with test execution, and bounded iterative repair using execution feedback. Candidate metrics include reproduced-bug rate, verified repair rate, regression rate, repair time, token/API cost, and evidence quality.
 
 Passing tests are evidence, not proof of correctness. Human approval will be required before applying or merging generated patches.
+
+
+## Repository context analysis
+
+The inspection response also includes a static local-module dependency graph. Imports that resolve to scanned Python files are reported as local dependency edges; unresolved imports are retained as external dependencies. This is static metadata only and does not import modules.
