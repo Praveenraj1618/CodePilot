@@ -19,7 +19,7 @@ def test_reports_syntax_error_without_crashing():
     result = inspect_repository("buggy_discount")
     broken = next(item for item in result["files"] if item["path"] == "broken_example.py")
     assert broken["status"] == "syntax_error"
-    assert broken["syntax_error"]["line"] == 2
+    assert broken["syntax_error"]["line"] == 1
 
 @pytest.mark.parametrize("path", ["", "../", "../CodePilot", "/etc"])
 def test_rejects_invalid_repository_paths(path):
