@@ -14,97 +14,13 @@ from app.core.config import get_settings
 from app.repository.scanner import RepositoryScanError, _resolve_repository, inspect_repository
 from app.services.llm_factory import get_llm_provider
 from app.services.llm_provider import LLMMessage
-from app.services.sandbox import SandboxExecutionError, run_tests_in_directory
+from app.services.sandbox import SandboxExecutionError, copy_repository_for_sandbox, run_tests_in_directory
 
 
 class PatchValidationError(ValueError):
     """Raised when a model-generated patch exceeds the allowed scope."""
 
 
-IGNORED_COPY_ITEMS = {
-    ".git", ".venv", "venv", "env", "__pycache__", "node_modules",
-    ".pytest_cache", ".mypy_cache", ".tox", "dist", "build",
-}
-
-
-def _allowed_source_paths(inventory: dict[str, Any]) -> set[str]:
-    return {
-        item["path"]
-        for item in inventory["files"]
-        if item.get("status") == "parsed"
-        and item["path"].endswith(".py")
-        and not any(part.lower() in {"test", "tests", "testing"} for part in PurePosixPath(item["path"]).parts[:-1])
-        and not PurePosixPath(item["path"]).name.startswith("test_")
-        and not PurePosixPath(item["path"]).name.endswith("_test.py")
-        and PurePosixPath(item["path"]).name != "conftest.py"
-    }
-
-
-def validate_patch(patch: str, allowed_paths: set[str]) -> list[str]:
-    """Allow only small unified diffs that modify already-scanned Python source files."""
-    if not patch.strip() or len(patch.encode("utf-8")) > 100_000:
-        raise PatchValidationError("Patch is empty or exceeds the 100 KB limit.")
-    if "diff --git " not in patch or "--- " not in patch or "+++ " not in patch:
-        raise PatchValidationError("The model did not return a unified Git diff.")
-
-    old_paths: set[str] = set()
-    new_paths: set[str] = set()
-    diff_paths: set[str] = set()
-    for line in patch.splitlines():
-        if line.startswith("diff --git "):
-            parts = line.split()
-            if len(parts) != 4 or not parts[2].startswith("a/") or not parts[3].startswith("b/"):
-                raise PatchValidationError("Malformed Git diff header.")
-            old_header = parts[2][2:]
-            new_header = parts[3][2:]
-            if old_header != new_header:
-                raise PatchValidationError("File renames are not allowed.")
-            diff_paths.add(old_header)
-        elif line.startswith("--- a/"):
-            old_paths.add(line[6:].split("\\t", 1)[0])
-        elif line.startswith("+++ b/"):
-            new_paths.add(line[6:].split("\\t", 1)[0])
-        elif line.startswith(("new file mode ", "deleted file mode ", "old mode ", "new mode ", "rename from ", "rename to ", "GIT binary patch")):
-            raise PatchValidationError("Patch may change file contents only; mode changes and binary patches are not allowed.")
-
-    for raw_path in old_paths | new_paths | diff_paths:
-        pure = PurePosixPath(raw_path)
-        if pure.is_absolute() or ".." in pure.parts or not raw_path.endswith(".py"):
-            raise PatchValidationError("Patch paths must be relative Python source files.")
-        if raw_path not in allowed_paths:
-            raise PatchValidationError(f"Patch target is outside the allowed source set: {raw_path}")
-
-    if old_paths != new_paths or old_paths != diff_paths:
-        raise PatchValidationError("Patch may modify existing files in place only; additions, deletions, and renames are not allowed.")
-    changed = new_paths
-
-    if not changed:
-        raise PatchValidationError("Patch must modify at least one existing source file.")
-    return sorted(changed)
-
-
-def _copy_repository(source: Path, destination: Path) -> None:
-    def ignore(directory: str, names: list[str]) -> set[str]:
-        ignored = set()
-        for name in names:
-            candidate = Path(directory) / name
-            sensitive = (
-                name == ".env"
-                or (name.startswith(".env.") and name != ".env.example")
-                or name in {".netrc", ".npmrc", ".pypirc", "credentials.json", "id_rsa", "id_ed25519"}
-                or candidate.suffix.lower() in {".pem", ".key", ".p12", ".pfx"}
-            )
-            if name in IGNORED_COPY_ITEMS or candidate.is_symlink() or sensitive:
-                ignored.add(name)
-        return ignored
-
-    shutil.copytree(source, destination, ignore=ignore, symlinks=False)
-    for current, directories, filenames in os.walk(destination):
-        os.chmod(current, 0o755)
-        for filename in filenames:
-            candidate = Path(current) / filename
-            if not candidate.is_symlink():
-                os.chmod(candidate, 0o644)
 
 
 def _apply_patch(candidate_root: Path, patch: str) -> None:
@@ -197,7 +113,7 @@ async def generate_and_verify_patch_async(repository_path: str) -> dict[str, Any
             with tempfile.TemporaryDirectory(prefix="codepilot-repair-") as temporary:
                 os.chmod(temporary, 0o755)
                 candidate_root = Path(temporary) / "repository"
-                _copy_repository(source_root, candidate_root)
+                copy_repository_for_sandbox(source_root, candidate_root)
                 _apply_patch(candidate_root, patch)
                 execution = await asyncio.to_thread(run_tests_in_directory, str(candidate_root))
             last_patch = patch
