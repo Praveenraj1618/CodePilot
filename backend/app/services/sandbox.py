@@ -12,9 +12,13 @@ class SandboxExecutionError(RuntimeError):
     """Raised when the Docker sandbox cannot be started."""
 
 
-def run_repository_tests(repository_path: str) -> dict[str, Any]:
-    """Run the repository's existing pytest suite without network or write access."""
-    root = _resolve_repository(repository_path)
+def run_tests_in_directory(root_path: str) -> dict[str, Any]:
+    """Run pytest in a trusted, internally-created directory inside Docker."""
+    from pathlib import Path
+
+    root = Path(root_path).resolve(strict=True)
+    if not root.is_dir():
+        raise SandboxExecutionError("Sandbox test target must be a directory.")
     settings = get_settings()
     command = [
         "docker", "run", "--rm",
@@ -69,3 +73,9 @@ def run_repository_tests(repository_path: str) -> dict[str, Any]:
         "timeout_seconds": settings.sandbox_timeout_seconds,
         "command": "python -m pytest -q",
     }
+
+
+def run_repository_tests(repository_path: str) -> dict[str, Any]:
+    """Resolve a workspace repository and execute its pytest suite in Docker."""
+    root = _resolve_repository(repository_path)
+    return run_tests_in_directory(str(root))
