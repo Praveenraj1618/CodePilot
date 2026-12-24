@@ -1,6 +1,8 @@
 """OpenAI-compatible chat-completions adapter."""
 from __future__ import annotations
 
+import time
+
 import httpx
 
 from app.services.llm_provider import LLMMessage, LLMProvider, LLMResponse
@@ -30,6 +32,7 @@ class OpenAICompatibleProvider(LLMProvider):
         self.transport = transport
 
     async def generate(self, messages: list[LLMMessage]) -> LLMResponse:
+        started = time.perf_counter()
         payload = {
             "model": self.model,
             "messages": [{"role": item.role, "content": item.content} for item in messages],
@@ -50,10 +53,14 @@ class OpenAICompatibleProvider(LLMProvider):
             content = data["choices"][0]["message"]["content"]
             if not isinstance(content, str) or not content.strip():
                 raise LLMProviderError("The LLM provider returned an empty completion.")
+            usage = data.get("usage") or {}
             return LLMResponse(
                 content=content,
                 model=data.get("model", self.model),
                 provider="openai-compatible",
+                input_tokens=usage.get("prompt_tokens"),
+                output_tokens=usage.get("completion_tokens"),
+                latency_ms=round((time.perf_counter() - started) * 1000),
             )
         except LLMProviderError:
             raise
