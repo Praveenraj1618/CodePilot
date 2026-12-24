@@ -27,6 +27,21 @@ A live model-backed repair result still requires a locally configured API key an
 
 Open http://127.0.0.1:8000/docs for interactive API documentation.
 
+
+## API endpoints
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /` | Local dashboard |
+| `GET /health` | Health check |
+| `GET /docs` | Interactive OpenAPI docs |
+| `POST /api/v1/repositories/inspect` | AST inventory, dependency graph, static findings |
+| `POST /api/v1/repositories/analyze` | LLM hypotheses and regression-test suggestions |
+| `POST /api/v1/repositories/propose-patch` | Single-shot patch proposal |
+| `POST /api/v1/repositories/verify-patch` | Test a supplied patch once on a disposable copy |
+| `POST /api/v1/repositories/execute-tests` | Run repository pytest suite in the sandbox |
+| `POST /api/v1/repositories/repair` | Bounded execution-guided repair loop |
+
 ## Inspect the included sample
 POST to /api/v1/repositories/inspect with JSON body:
     {"repository_path": "buggy_discount"}
