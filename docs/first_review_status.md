@@ -17,6 +17,14 @@ Last updated: 2026-12-24
 - GitHub Actions backend tests and Docker baseline-reproduction job.
 - Research protocol and experiment results template.
 
+## Latest automated validation
+
+- GitHub Actions run #122 passed both jobs.
+- Backend suite: 37 passed, 2 dependency deprecation warnings.
+- Docker CI reproduced the single-bug baseline failure and all five benchmark failures.
+- Docker CI applied the manually reviewed control patch to a disposable copy and confirmed its regression test passed.
+- The control patch is a sandbox check, not an LLM-generated experimental result.
+
 ## Not yet evidenced
 
 - A live LLM call with a real API key.
