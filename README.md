@@ -5,11 +5,19 @@
 CodePilot investigates whether execution feedback and bounded iterative repair can improve the reliability of LLM-generated software fixes.
 
 ## Current status
-- FastAPI application and environment-based configuration
-- Health and project-info endpoints
-- Provider-independent LLM service interface (vendor adapter not connected yet)
-- GitHub Actions CI and pytest suite
-- Repository Intelligence v1: safe Python discovery, AST parsing, symbol/import inventory, and syntax-error reporting
+
+- FastAPI backend, local browser dashboard, and OpenAPI documentation
+- Safe Python AST inventory, syntax-error reporting, and static local dependency graph
+- Five deterministic static-analysis rules with evidence-backed potential findings
+- OpenAI-compatible LLM adapter with token and latency metadata
+- LLM-assisted repository analysis and one-shot patch proposal
+- One-pass patch verification and bounded execution-guided repair
+- Docker pytest sandbox with network disabled, read-only mounts, non-root execution, resource limits, and timeouts
+- Five seeded benchmark defects; CI reproduces all five baseline failures and verifies a known-good control patch
+- GitHub Actions backend tests and Docker sandbox checks
+- Research protocol, results template, and first-review demo documentation
+
+A live model-backed repair result still requires a locally configured API key and must be recorded before it is presented as an experimental result.
 
 ## Run locally (Windows PowerShell)
     conda activate ml
@@ -33,7 +41,7 @@ PowerShell example:
 - The scanner skips common dependency/build/cache directories and symbolic links.
 - File count, file size, and directory depth are bounded by configuration.
 - Python source is parsed with ast; it is never imported or executed.
-- Repository content is untrusted. Future execution must happen in a restricted sandbox/container with network disabled by default.
+- Repository content is untrusted. Test execution happens only in the restricted Docker sandbox. The runner copies the repository, excludes local secret files and symlinks, and enforces copy-size/depth limits.
 
 ## Research direction
 Compare one-shot LLM patch generation, LLM patch generation with test execution, and bounded iterative repair using execution feedback. Candidate metrics include reproduced-bug rate, verified repair rate, regression rate, repair time, token/API cost, and evidence quality.
