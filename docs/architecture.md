@@ -28,3 +28,8 @@ Static imports are resolved against the scanned Python modules to produce local 
 After AST parsing, a deterministic rule visitor reports potential issues with stable rule IDs, severity, confidence, source location, evidence snippet, and recommendation. Initial rules cover mutable default arguments (PY001), bare except (PY002), broad exception handlers (PY003), eval/exec (PY004), and equality comparison with None (PY005). Findings are explicitly hypotheses, not confirmed defects. The inspection response aggregates findings and severity counts while preserving per-file findings.
 
 The static rule engine is isolated in `app.repository.rules`; it receives source text and an already parsed AST and never imports or executes repository code.
+
+
+## LLM-assisted analysis
+
+A provider-neutral interface is implemented with an OpenAI-compatible chat-completions adapter and a small provider factory. The analysis endpoint passes a bounded source excerpt, dependency edges, and deterministic findings to the model. Repository content is explicitly treated as untrusted input in the system prompt. The model is asked to separate observations from hypotheses and suggest regression tests; it is not allowed to claim test execution or confirmed repair. The API key remains in local environment configuration and is never stored in the repository.
