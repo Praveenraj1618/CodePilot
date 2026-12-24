@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from typing import Any
 from app.core.config import get_settings
+from app.repository.context import build_repository_context
 
 IGNORED_DIRS = {".git", ".hg", ".svn", ".venv", "venv", "env", "__pycache__", "node_modules", "dist", "build", ".mypy_cache", ".pytest_cache", ".tox", ".idea", ".vscode"}
 
@@ -89,4 +90,5 @@ def inspect_repository(repository_path: str) -> dict[str, Any]:
         if truncated:
             break
     counts = {"parsed": sum(x["status"] == "parsed" for x in files), "syntax_errors": sum(x["status"] == "syntax_error" for x in files), "skipped": sum(x["status"] == "skipped" for x in files), "errors": sum(x["status"] == "error" for x in files)}
-    return {"repository": root.name, "repository_path": repository_path.replace("\\", "/"), "file_count": len(files), "truncated": truncated, "summary": counts, "files": files}
+    context = build_repository_context(files)
+    return {"repository": root.name, "repository_path": repository_path.replace("\\", "/"), "file_count": len(files), "truncated": truncated, "summary": counts, "context": {key: value for key, value in context.items() if key != "files"}, "files": context["files"]}
