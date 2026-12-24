@@ -269,10 +269,10 @@ async def propose_patch_async(repository_path: str) -> dict[str, Any]:
         LLMMessage(
             role="user",
             content=(
-                f"Repository: {inventory['repository']}\\n"
-                f"Static findings: {inventory['findings']}\\n"
-                f"Allowed patch targets: {sorted(allowed_paths)}\\n"
-                f"Source files: {source_files}\\n"
+                f"Repository: {inventory['repository']}\n"
+                f"Static findings: {inventory['findings']}\n"
+                f"Allowed patch targets: {sorted(allowed_paths)}\n"
+                f"Source files: {source_files}\n"
                 "Propose the smallest justified correction. Do not claim it was tested."
             ),
         ),
