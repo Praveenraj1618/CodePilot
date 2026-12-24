@@ -78,3 +78,10 @@ Build the isolated runner image once:
 Then call `POST /api/v1/repositories/execute-tests` with `{"repository_path":"buggy_discount"}`. CodePilot runs only `python -m pytest -q`; callers cannot submit arbitrary shell commands. The repository is mounted read-only, networking is disabled, and the container has memory, CPU, process-count, filesystem, capability, and wall-clock limits.
 
 The included discount example has an intentionally failing regression test. The endpoint should return `status: failed` with the assertion output. This is the baseline reproduction that a later repair step must turn green. The sandbox image currently includes pytest only; repositories needing third-party dependencies require an explicitly reviewed, pinned sandbox image rather than installing packages from untrusted repository files at runtime.
+
+
+## Execution-guided repair
+
+Use `POST /api/v1/repositories/repair` with `{"repository_path":"buggy_discount"}`. CodePilot asks the configured model for a unified diff, validates that it only changes already-scanned production Python files, applies it to a disposable copy, and runs the repository's pytest suite in the Docker sandbox. Failed test output is fed back for another bounded attempt (`MAX_REPAIR_ATTEMPTS`, capped at five).
+
+A `verified_candidate` means the candidate passed the available test suite in the disposable sandbox. It is not proof of correctness. The original repository is never modified by this endpoint; inspect and apply the returned patch manually after review. Tests, configuration, docs, and workflows are not valid patch targets.
