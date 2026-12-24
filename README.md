@@ -44,3 +44,12 @@ Passing tests are evidence, not proof of correctness. Human approval will be req
 ## Repository context analysis
 
 The inspection response also includes a static local-module dependency graph. Imports that resolve to scanned Python files are reported as local dependency edges; unresolved imports are retained as external dependencies. This is static metadata only and does not import modules.
+
+
+## Static bug detection
+
+Repository inspection now runs deterministic AST rules against every successfully parsed Python file. Findings include a rule ID, severity, confidence, path, line/column, source evidence, and a suggested next step. Initial rules detect mutable default arguments, bare/broad exception handlers, dynamic `eval()`/`exec()` calls, and equality comparisons with `None`.
+
+All results are labelled `potential_issue`, not confirmed bugs. Static rules are heuristics and may produce false positives. CodePilot does not execute inspected code.
+
+Try the dedicated demonstration repository by posting `{"repository_path":"static_findings"}` to `/api/v1/repositories/inspect`. The response includes a top-level `findings` list and severity counts in `summary`.
