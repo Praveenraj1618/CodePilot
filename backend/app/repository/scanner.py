@@ -40,7 +40,7 @@ def _resolve_repository(repository_path: str) -> Path:
         raise RepositoryScanError("Repository path must be a real directory inside the workspace.")
     return resolved
 
-def _parse_python_file(path: Path, relative_path: str, max_bytes: int) -> dict[str, Any]:
+def _parse_python_file(path: Path, relative_path: str, max_bytes: int, include_source: bool = False) -> dict[str, Any]:
     try:
         size = path.stat().st_size
         if size > max_bytes:
@@ -69,9 +69,12 @@ def _parse_python_file(path: Path, relative_path: str, max_bytes: int) -> dict[s
             imports.append("." * node.level + (node.module or ""))
     Visitor().visit(tree)
     findings = analyze_python_source(source, tree, relative_path)
-    return {"path": relative_path, "status": "parsed", "size_bytes": size, "functions": functions, "classes": classes, "imports": sorted(set(imports)), "findings": findings}
+    result = {"path": relative_path, "status": "parsed", "size_bytes": size, "functions": functions, "classes": classes, "imports": sorted(set(imports)), "findings": findings}
+    if include_source:
+        result["source_excerpt"] = source[:8000]
+    return result
 
-def inspect_repository(repository_path: str) -> dict[str, Any]:
+def inspect_repository(repository_path: str, include_source: bool = False) -> dict[str, Any]:
     """Inventory Python files beneath the configured workspace directory."""
     settings = get_settings()
     root = _resolve_repository(repository_path)
@@ -88,7 +91,7 @@ def inspect_repository(repository_path: str) -> dict[str, Any]:
                 truncated = True
                 break
             visited += 1
-            files.append(_parse_python_file(file_path, file_path.relative_to(root).as_posix(), settings.max_scan_file_bytes))
+            files.append(_parse_python_file(file_path, file_path.relative_to(root).as_posix(), settings.max_scan_file_bytes, include_source=include_source))
         if truncated:
             break
     counts = {"parsed": sum(x["status"] == "parsed" for x in files), "syntax_errors": sum(x["status"] == "syntax_error" for x in files), "skipped": sum(x["status"] == "skipped" for x in files), "errors": sum(x["status"] == "error" for x in files)}
