@@ -16,3 +16,8 @@ Repository content and generated code are untrusted. Future execution must use a
 
 ## Next milestone
 Add richer structural analysis and repository context retrieval, then connect LLM analysis and test generation.
+
+
+## Repository context analysis
+
+Static imports are resolved against the scanned Python modules to produce local dependency edges and per-file external dependency lists. This graph supports later bug localization and retrieval of relevant code context. It does not execute or import project code.
