@@ -32,8 +32,10 @@ def _allowed_source_paths(inventory: dict[str, Any]) -> set[str]:
         for item in inventory["files"]
         if item.get("status") == "parsed"
         and item["path"].endswith(".py")
-        and "test" not in PurePosixPath(item["path"]).parts
+        and not any(part.lower() in {"test", "tests", "testing"} for part in PurePosixPath(item["path"]).parts[:-1])
         and not PurePosixPath(item["path"]).name.startswith("test_")
+        and not PurePosixPath(item["path"]).name.endswith("_test.py")
+        and PurePosixPath(item["path"]).name != "conftest.py"
     }
 
 
