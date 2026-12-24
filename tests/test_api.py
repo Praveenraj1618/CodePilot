@@ -18,4 +18,4 @@ def test_project_info_endpoint() -> None:
     assert response.status_code == 200
     payload = response.json()
     assert payload["name"] == "CodePilot"
-    assert payload["status"] == "scaffold-ready"
+    assert payload["status"] == "prototype"
