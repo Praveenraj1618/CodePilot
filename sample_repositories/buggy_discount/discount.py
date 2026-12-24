@@ -1,4 +1,5 @@
 """Small sample project for CodePilot's repository inspection demo."""
+from tax import add_tax
 
 class DiscountCalculator:
     """Calculate discounted prices."""
@@ -7,4 +8,4 @@ class DiscountCalculator:
         return price - discount
 
 def format_price(amount: float) -> str:
-    return f"₹{amount:.2f}"
+    return f"₹{add_tax(amount, 0.05):.2f}"
