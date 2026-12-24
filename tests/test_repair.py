@@ -87,3 +87,45 @@ def test_repair_loop_returns_verified_candidate_without_touching_original(monkey
     assert result["changed_files"] == ["discount.py"]
     assert result["attempts"] == 1
     assert (repair._resolve_repository("buggy_discount") / "discount.py").read_text() == original
+
+
+def test_single_shot_patch_endpoint_does_not_execute_tests(monkeypatch):
+    from app.main import app
+    from app.services.llm_provider import LLMResponse
+    from fastapi.testclient import TestClient
+
+    class FakeProvider:
+        async def generate(self, messages):
+            return LLMResponse(content=GOOD_PATCH, model="fake-model", provider="fake")
+
+    monkeypatch.setattr("app.agents.repair.get_llm_provider", lambda: FakeProvider())
+    response = TestClient(app).post(
+        "/api/v1/repositories/propose-patch",
+        json={"repository_path": "buggy_discount"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "patch_proposed"
+    assert body["execution"] is None
+    assert body["changed_files"] == ["discount.py"]
+
+
+def test_one_pass_verification_endpoint_reports_test_evidence(monkeypatch):
+    from app.main import app
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(
+        "app.api.repository_routes.verify_patch",
+        lambda path, patch: {
+            "status": "verified_candidate",
+            "changed_files": ["discount.py"],
+            "execution": {"status": "passed", "exit_code": 0},
+            "note": "Original repository was not modified.",
+        },
+    )
+    response = TestClient(app).post(
+        "/api/v1/repositories/verify-patch",
+        json={"repository_path": "buggy_discount", "patch": GOOD_PATCH},
+    )
+    assert response.status_code == 200
+    assert response.json()["execution"]["status"] == "passed"
