@@ -1,17 +1,18 @@
-# CodePilot architecture (initial)
+# CodePilot architecture
 
-## Current implementation
+## Implemented
+The FastAPI layer exposes health, project metadata, and repository inspection endpoints. Configuration is loaded using Pydantic Settings. The LLM service defines a provider-neutral interface; no vendor SDK is called yet.
 
-The API layer exposes health and project metadata endpoints. Configuration is loaded using Pydantic Settings. LLM calls are defined by a provider-neutral interface, but no vendor SDK is called yet.
+### Repository Intelligence v1
+The inspection endpoint accepts a path relative to a configured workspace root. The scanner discovers Python files while excluding common generated/dependency directories, skips symbolic links, and enforces file-count, file-size, and depth limits. Each source file is parsed with Python's AST module. The result includes functions, async functions, classes, methods, imports, line spans, docstrings, and syntax errors.
+
+No repository code is imported or executed during inspection.
 
 ## Intended flow
-
 Repository input -> repository inventory and parsing -> bug hypotheses -> test generation -> candidate patch -> sandboxed test execution -> execution-feedback repair loop -> evidence report.
 
 ## Trust boundaries
-
-Repository content and generated code are untrusted. The future execution service must use an isolated container with resource limits, restricted filesystem access, no host credentials, and network disabled by default. No patch should be merged automatically.
+Repository content and generated code are untrusted. Future execution must use an isolated container with resource limits, restricted filesystem access, no host credentials, and network disabled by default. No patch should be merged automatically.
 
 ## Next milestone
-
-Implement safe repository path validation and Python source inventory without executing repository code.
+Add richer structural analysis and repository context retrieval, then connect LLM analysis and test generation.
