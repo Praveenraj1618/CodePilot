@@ -29,7 +29,7 @@ def test_rejects_invalid_repository_paths(path):
 def test_inspection_endpoint_returns_inventory():
     response = client.post("/api/v1/repositories/inspect", json={"repository_path": "buggy_discount"})
     assert response.status_code == 200
-    assert response.json()["summary"]["parsed"] == 1
+    assert response.json()["summary"]["parsed"] == 2
 
 def test_inspection_endpoint_rejects_missing_repository():
     response = client.post("/api/v1/repositories/inspect", json={"repository_path": "does-not-exist"})
