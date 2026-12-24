@@ -19,7 +19,7 @@ Last updated: 2026-12-24
 
 ## Latest automated validation
 
-- GitHub Actions run #122 passed both jobs.
+- GitHub Actions run #126 passed both jobs.
 - Backend suite: 37 passed, 2 dependency deprecation warnings.
 - Docker CI reproduced the single-bug baseline failure and all five benchmark failures.
 - Docker CI applied the manually reviewed control patch to a disposable copy and confirmed its regression test passed.
