@@ -54,3 +54,36 @@ def test_repair_endpoint_returns_candidate_without_applying_to_source(monkeypatc
     assert response.status_code == 200
     assert response.json()["status"] == "verified_candidate"
     assert response.json()["execution"]["status"] == "passed"
+
+
+def test_repair_loop_returns_verified_candidate_without_touching_original(monkeypatch):
+    import asyncio
+
+    from app.agents import repair
+    from app.services.llm_provider import LLMResponse
+
+    class FakeProvider:
+        async def generate(self, messages):
+            return LLMResponse(content=GOOD_PATCH, model="fake-model", provider="fake")
+
+    original = (repair._resolve_repository("buggy_discount") / "discount.py").read_text()
+    monkeypatch.setattr(repair, "get_llm_provider", lambda: FakeProvider())
+    monkeypatch.setattr(repair, "_apply_patch", lambda root, patch: None)
+    monkeypatch.setattr(
+        repair,
+        "run_tests_in_directory",
+        lambda root: {
+            "status": "passed",
+            "exit_code": 0,
+            "stdout": "1 passed",
+            "stderr": "",
+            "timeout_seconds": 60,
+            "command": "python -m pytest -q",
+        },
+    )
+
+    result = asyncio.run(repair.generate_and_verify_patch_async("buggy_discount"))
+    assert result["status"] == "verified_candidate"
+    assert result["changed_files"] == ["discount.py"]
+    assert result["attempts"] == 1
+    assert (repair._resolve_repository("buggy_discount") / "discount.py").read_text() == original
