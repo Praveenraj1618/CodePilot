@@ -10,3 +10,7 @@ class RepositoryAnalyzeRequest(BaseModel):
 
 class RepositoryTestRequest(BaseModel):
     repository_path: str = Field(min_length=1, max_length=240, description="Path relative to the configured CodePilot workspace root.", examples=["buggy_discount"])
+
+
+class RepositoryRepairRequest(BaseModel):
+    repository_path: str = Field(min_length=1, max_length=240, description="Path relative to the configured CodePilot workspace root.", examples=["buggy_discount"])
