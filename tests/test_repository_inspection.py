@@ -8,8 +8,8 @@ client = TestClient(app)
 def test_inspects_sample_repository_and_extracts_symbols():
     result = inspect_repository("buggy_discount")
     assert result["repository"] == "buggy_discount"
-    assert result["file_count"] == 2
-    assert result["summary"]["parsed"] == 1
+    assert result["file_count"] == 3
+    assert result["summary"]["parsed"] == 2
     assert result["summary"]["syntax_errors"] == 1
     parsed = next(item for item in result["files"] if item["path"] == "discount.py")
     assert "DiscountCalculator" in [item["name"] for item in parsed["classes"]]
@@ -34,3 +34,11 @@ def test_inspection_endpoint_returns_inventory():
 def test_inspection_endpoint_rejects_missing_repository():
     response = client.post("/api/v1/repositories/inspect", json={"repository_path": "does-not-exist"})
     assert response.status_code == 400
+
+def test_builds_local_module_dependency_graph():
+    result = inspect_repository("buggy_discount")
+    assert result["context"]["module_count"] == 2
+    assert result["context"]["dependency_edge_count"] == 1
+    discount = next(item for item in result["files"] if item["path"] == "discount.py")
+    assert discount["local_dependencies"] == ["tax.py"]
+    assert discount["external_dependencies"] == []
