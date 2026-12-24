@@ -2,10 +2,11 @@ import json
 
 from fastapi import APIRouter, HTTPException
 from app.repository.scanner import RepositoryScanError, inspect_repository
-from app.repository.schemas import RepositoryAnalyzeRequest, RepositoryInspectRequest
+from app.repository.schemas import RepositoryAnalyzeRequest, RepositoryInspectRequest, RepositoryTestRequest
 from app.services.llm_factory import get_llm_provider
 from app.services.llm_provider import LLMMessage
 from app.services.openai_compatible import LLMProviderError
+from app.services.sandbox import SandboxExecutionError, run_repository_tests
 
 router = APIRouter(prefix="/repositories", tags=["repositories"])
 
@@ -77,4 +78,22 @@ async def analyze_repository_endpoint(request: RepositoryAnalyzeRequest) -> dict
     except RepositoryScanError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except (LLMProviderError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/execute-tests")
+async def execute_repository_tests_endpoint(request: RepositoryTestRequest) -> dict:
+    """Execute only the repository's pytest suite inside the restricted Docker sandbox."""
+    try:
+        result = run_repository_tests(request.repository_path)
+        return {
+            "repository_path": request.repository_path,
+            "execution_environment": "docker",
+            "network": "disabled",
+            "repository_mount": "read-only",
+            **result,
+        }
+    except RepositoryScanError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except SandboxExecutionError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
