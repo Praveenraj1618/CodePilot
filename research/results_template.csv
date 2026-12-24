@@ -1,0 +1,1 @@
+run_id,commit_sha,condition,model,model_version,defect_id,attempts,localized_correctly,baseline_test_failed,candidate_tests_passed,regressions,elapsed_seconds,input_tokens,output_tokens,estimated_cost,evidence_quality_0_to_2,patch_path,notes
