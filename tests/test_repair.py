@@ -145,3 +145,18 @@ def test_patch_validator_rejects_mismatched_diff_header_and_mode_changes():
     )
     with pytest.raises(PatchValidationError):
         validate_patch(mode_change, {"discount.py", "tax.py"})
+
+
+def test_repair_allowlist_excludes_test_directories_and_conftest():
+    from app.agents.repair import _allowed_source_paths
+
+    inventory = {
+        "files": [
+            {"path": "src/core.py", "status": "parsed"},
+            {"path": "tests/helpers.py", "status": "parsed"},
+            {"path": "test_utils.py", "status": "parsed"},
+            {"path": "src/util_test.py", "status": "parsed"},
+            {"path": "conftest.py", "status": "parsed"},
+        ]
+    }
+    assert _allowed_source_paths(inventory) == {"src/core.py"}
