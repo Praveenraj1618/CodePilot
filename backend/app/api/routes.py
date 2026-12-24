@@ -10,6 +10,6 @@ async def project_info() -> dict[str, str]:
     settings = get_settings()
     return {
         "name": settings.app_name,
-        "status": "scaffold-ready",
-        "message": "CodePilot API is running. Repository inspection is the next implementation milestone.",
+        "status": "prototype",
+        "message": "CodePilot API is running with repository inspection, static analysis, LLM review, and sandboxed repair endpoints.",
     }
