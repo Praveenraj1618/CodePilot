@@ -84,7 +84,11 @@ def test_sandbox_copy_excludes_local_secrets_and_symlinks(tmp_path):
     (source / "private.pem").write_text("private", encoding="utf-8")
     outside = tmp_path / "outside.py"
     outside.write_text("SECRET = True", encoding="utf-8")
-    (source / "linked.py").symlink_to(outside)
+    symlink_created = True
+    try:
+        (source / "linked.py").symlink_to(outside)
+    except (OSError, NotImplementedError):
+        symlink_created = False
 
     destination = tmp_path / "copy"
     sandbox.copy_repository_for_sandbox(source, destination)
@@ -94,4 +98,5 @@ def test_sandbox_copy_excludes_local_secrets_and_symlinks(tmp_path):
     assert not (destination / ".env").exists()
     assert not (destination / "credentials.json").exists()
     assert not (destination / "private.pem").exists()
-    assert not (destination / "linked.py").exists()
+    if symlink_created:
+        assert not (destination / "linked.py").exists()
