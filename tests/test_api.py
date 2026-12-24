@@ -19,3 +19,9 @@ def test_project_info_endpoint() -> None:
     payload = response.json()
     assert payload["name"] == "CodePilot"
     assert payload["status"] == "prototype"
+
+
+def test_dashboard_is_served_at_root():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "Execution-guided software repair lab" in response.text
