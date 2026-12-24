@@ -53,3 +53,17 @@ Repository inspection now runs deterministic AST rules against every successfull
 All results are labelled `potential_issue`, not confirmed bugs. Static rules are heuristics and may produce false positives. CodePilot does not execute inspected code.
 
 Try the dedicated demonstration repository by posting `{"repository_path":"static_findings"}` to `/api/v1/repositories/inspect`. The response includes a top-level `findings` list and severity counts in `summary`.
+
+
+## LLM-assisted analysis
+
+CodePilot includes an OpenAI-compatible chat-completions adapter. Copy `.env.example` to `.env`, add your API key locally, and keep `.env` out of Git:
+
+    LLM_PROVIDER=openai
+    LLM_API_KEY=your-key
+    LLM_MODEL=gpt-4o-mini
+    LLM_BASE_URL=https://api.openai.com/v1
+
+Never paste API keys into issues, commits, or chat. The key is read from the local environment.
+
+Use `POST /api/v1/repositories/analyze` with `{"repository_path":"static_findings"}`. CodePilot combines deterministic findings with bounded source context and asks the model for prioritized hypotheses and regression-test suggestions. This endpoint is advisory: it does not execute code, generate a patch, or claim a repair was verified. Without a configured API key, the endpoint returns HTTP 503 while static inspection remains available.
