@@ -1,6 +1,7 @@
 """Bounded LLM patch proposal and execution-guided verification loop."""
 from __future__ import annotations
 
+import asyncio
 import os
 import shutil
 import subprocess
@@ -164,7 +165,7 @@ async def generate_and_verify_patch_async(repository_path: str) -> dict[str, Any
                 candidate_root = Path(temporary) / "repository"
                 _copy_repository(source_root, candidate_root)
                 _apply_patch(candidate_root, patch)
-                execution = run_tests_in_directory(str(candidate_root))
+                execution = await asyncio.to_thread(run_tests_in_directory, str(candidate_root))
             last_patch = patch
             last_execution = execution
             last_error = ""
