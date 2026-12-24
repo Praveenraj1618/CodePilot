@@ -93,4 +93,10 @@ def inspect_repository(repository_path: str) -> dict[str, Any]:
             break
     counts = {"parsed": sum(x["status"] == "parsed" for x in files), "syntax_errors": sum(x["status"] == "syntax_error" for x in files), "skipped": sum(x["status"] == "skipped" for x in files), "errors": sum(x["status"] == "error" for x in files)}
     context = build_repository_context(files)
-    return {"repository": root.name, "repository_path": repository_path.replace("\\", "/"), "file_count": len(files), "truncated": truncated, "summary": counts, "context": {key: value for key, value in context.items() if key != "files"}, "files": context["files"]}
+    findings = [finding for item in context["files"] for finding in item.get("findings", [])]
+    findings.sort(key=lambda item: (item["path"], item["line"], item["column"], item["rule_id"]))
+    counts["findings"] = len(findings)
+    counts["high_severity_findings"] = sum(item["severity"] == "high" for item in findings)
+    counts["medium_severity_findings"] = sum(item["severity"] == "medium" for item in findings)
+    counts["low_severity_findings"] = sum(item["severity"] == "low" for item in findings)
+    return {"repository": root.name, "repository_path": repository_path.replace("\\\\", "/"), "file_count": len(files), "truncated": truncated, "summary": counts, "context": {key: value for key, value in context.items() if key != "files"}, "findings": findings, "files": context["files"]}
