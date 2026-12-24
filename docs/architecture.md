@@ -45,3 +45,8 @@ The sample discount repository includes a regression test that currently fails b
 ## Execution-guided repair loop
 
 The repair endpoint requests a unified diff from the LLM, restricts targets to existing scanned production Python files, rejects additions/deletions/renames and test edits, and applies the candidate only to a disposable copy. The fixed pytest command runs against that copy in the Docker sandbox. Failed test output is returned to the model for a bounded retry. The original repository is never modified by the repair endpoint. A passing candidate is labelled verified against the available tests, not proven correct; a human must review and apply it.
+
+
+## Local dashboard
+
+A lightweight local browser dashboard is served at `/`. It invokes the same documented API endpoints as the OpenAPI explorer and does not introduce a separate execution path. Keep the development server bound to localhost; the prototype does not include authentication or multi-user access controls.
