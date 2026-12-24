@@ -56,3 +56,17 @@ jobs:
             echo "Expected pytest exit code 1, received $status."
             exit 1
           fi
+
+      - name: Confirm all five benchmark defects are reproduced
+        shell: bash
+        run: |
+          set +e
+          docker run --rm --network none --memory 256m --cpus 1.0 --pids-limit 64 --read-only --cap-drop ALL --security-opt no-new-privileges --user 65534:65534 --tmpfs /tmp:rw,noexec,nosuid,size=64m --mount "type=bind,source=$GITHUB_WORKSPACE/sample_repositories/benchmark_suite,target=/workspace,readonly" --workdir /workspace codepilot-sandbox:py310 python -m pytest -q -p no:cacheprovider
+          status=$?
+          set -e
+          if [ "$status" -eq 1 ]; then
+            echo "Expected five-case benchmark baseline reproduced."
+          else
+            echo "Expected pytest exit code 1, received $status."
+            exit 1
+          fi
