@@ -2,11 +2,12 @@ import json
 
 from fastapi import APIRouter, HTTPException
 from app.repository.scanner import RepositoryScanError, inspect_repository
-from app.repository.schemas import RepositoryAnalyzeRequest, RepositoryInspectRequest, RepositoryTestRequest
+from app.repository.schemas import RepositoryAnalyzeRequest, RepositoryInspectRequest, RepositoryRepairRequest, RepositoryTestRequest
 from app.services.llm_factory import get_llm_provider
 from app.services.llm_provider import LLMMessage
 from app.services.openai_compatible import LLMProviderError
 from app.services.sandbox import SandboxExecutionError, run_repository_tests
+from app.agents.repair import PatchValidationError, generate_and_verify_patch_async
 
 router = APIRouter(prefix="/repositories", tags=["repositories"])
 
@@ -96,4 +97,15 @@ async def execute_repository_tests_endpoint(request: RepositoryTestRequest) -> d
     except RepositoryScanError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except SandboxExecutionError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/repair")
+async def repair_repository_endpoint(request: RepositoryRepairRequest) -> dict:
+    """Propose and iteratively test a patch on a disposable repository copy."""
+    try:
+        return await generate_and_verify_patch_async(request.repository_path)
+    except RepositoryScanError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except (PatchValidationError, LLMProviderError, SandboxExecutionError) as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
