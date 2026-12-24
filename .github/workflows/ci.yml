@@ -32,3 +32,27 @@ jobs:
 
       - name: Run tests
         run: pytest -q
+
+  sandbox-reproduction:
+    name: Docker sandbox reproduction
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build restricted sandbox image
+        run: docker build -t codepilot-sandbox:py310 -f docker/sandbox/Dockerfile .
+
+      - name: Confirm the sample bug is reproduced
+        shell: bash
+        run: |
+          set +e
+          docker run --rm --network none --memory 256m --cpus 1.0 --pids-limit 64 --read-only --cap-drop ALL --security-opt no-new-privileges --user 65534:65534 --tmpfs /tmp:rw,noexec,nosuid,size=64m --mount "type=bind,source=$GITHUB_WORKSPACE/sample_repositories/buggy_discount,target=/workspace,readonly" --workdir /workspace codepilot-sandbox:py310 python -m pytest -q -p no:cacheprovider
+          status=$?
+          set -e
+          if [ "$status" -eq 1 ]; then
+            echo "Expected baseline failure reproduced."
+          else
+            echo "Expected pytest exit code 1, received $status."
+            exit 1
+          fi
