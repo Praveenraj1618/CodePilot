@@ -251,7 +251,7 @@ async def propose_patch_async(repository_path: str) -> dict[str, Any]:
     }
 
 
-def verify_patch_async(repository_path: str, patch: str) -> dict[str, Any]:
+def verify_patch(repository_path: str, patch: str) -> dict[str, Any]:
     """Validate and execute one proposed patch on a disposable copy."""
     source_root = _resolve_repository(repository_path)
     inventory = inspect_repository(repository_path)
