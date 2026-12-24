@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     max_scan_files: int = 500
     max_scan_file_bytes: int = 1000000
     max_scan_depth: int = 12
+    sandbox_image: str = "codepilot-sandbox:py310"
+    sandbox_timeout_seconds: int = 60
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore", case_sensitive=False)
 
 @lru_cache
