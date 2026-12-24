@@ -127,6 +127,9 @@ async def generate_and_verify_patch_async(repository_path: str) -> dict[str, Any
     last_patch = ""
     last_execution: dict[str, Any] | None = None
     last_error = ""
+    total_input_tokens = 0
+    total_output_tokens = 0
+    total_latency_ms = 0
 
     for attempt in range(1, attempts_limit + 1):
         response = await provider.generate([
@@ -152,6 +155,9 @@ async def generate_and_verify_patch_async(repository_path: str) -> dict[str, Any
                 ),
             ),
         ])
+        total_input_tokens += response.input_tokens or 0
+        total_output_tokens += response.output_tokens or 0
+        total_latency_ms += response.latency_ms or 0
         patch = response.content.strip()
         if patch.startswith("```"):
             patch = patch.strip("`").strip()
@@ -178,6 +184,7 @@ async def generate_and_verify_patch_async(repository_path: str) -> dict[str, Any
                     "execution": execution,
                     "provider": response.provider,
                     "model": response.model,
+                    "usage": {"input_tokens": total_input_tokens, "output_tokens": total_output_tokens, "latency_ms": total_latency_ms},
                     "note": "All tests passed on a disposable copy. The original repository was not modified; human review is still required.",
                 }
             feedback = (
@@ -196,6 +203,7 @@ async def generate_and_verify_patch_async(repository_path: str) -> dict[str, Any
         "attempts": attempts_limit,
         "execution": last_execution,
         "error": last_error,
+        "usage": {"input_tokens": total_input_tokens, "output_tokens": total_output_tokens, "latency_ms": total_latency_ms},
         "note": "No verified repair was produced. The original repository was not modified.",
     }
 
@@ -246,6 +254,7 @@ async def propose_patch_async(repository_path: str) -> dict[str, Any]:
         "changed_files": changed,
         "provider": response.provider,
         "model": response.model,
+        "usage": {"input_tokens": response.input_tokens, "output_tokens": response.output_tokens, "latency_ms": response.latency_ms},
         "execution": None,
         "note": "This is a single-shot patch proposal. No tests were run and the original repository was not modified.",
     }
