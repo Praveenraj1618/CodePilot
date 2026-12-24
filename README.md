@@ -101,3 +101,10 @@ The three experimental conditions and scoring procedure are documented in [resea
 - Live demo checklist: [docs/first_review_demo.md](docs/first_review_demo.md)
 - Readiness and known gaps: [docs/first_review_status.md](docs/first_review_status.md)
 - Experiment methodology: [research/experiment_protocol.md](research/experiment_protocol.md)
+
+
+On Windows PowerShell, after `conda activate ml`, you can start the local API and build the sandbox with:
+
+    .\scripts\start_codepilot.ps1
+
+The script checks Docker, installs backend requirements, creates `.env` from the example if needed, builds the sandbox image, and starts Uvicorn.
