@@ -1,10 +1,12 @@
 diff --git a/discount.py b/discount.py
 --- a/discount.py
 +++ b/discount.py
-@@ -5,5 +5,5 @@
+@@ -5,7 +5,7 @@
     """Calculate discounted prices."""
     def apply_discount(self, price: float, discount: float) -> float:
         """Return the price after applying a discount."""
 -        return price - discount
 +        return price * (1 - discount)
  
+def format_price(amount: float) -> str:
+    return f"₹{add_tax(amount, 0.05):.2f}"
