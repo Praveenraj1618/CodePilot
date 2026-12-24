@@ -129,3 +129,19 @@ def test_one_pass_verification_endpoint_reports_test_evidence(monkeypatch):
     )
     assert response.status_code == 200
     assert response.json()["execution"]["status"] == "passed"
+
+
+def test_patch_validator_rejects_mismatched_diff_header_and_mode_changes():
+    mismatched = GOOD_PATCH.replace(
+        "diff --git a/discount.py b/discount.py",
+        "diff --git a/test_discount.py b/test_discount.py",
+    )
+    with pytest.raises(PatchValidationError):
+        validate_patch(mismatched, {"discount.py", "tax.py"})
+
+    mode_change = GOOD_PATCH.replace(
+        "index 1111111..2222222 100644",
+        "old mode 100644\\nnew mode 100755",
+    )
+    with pytest.raises(PatchValidationError):
+        validate_patch(mode_change, {"discount.py", "tax.py"})
