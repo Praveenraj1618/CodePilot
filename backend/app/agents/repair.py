@@ -237,6 +237,7 @@ def _clean_patch(content: str) -> str:
 
 async def propose_patch_async(repository_path: str) -> dict[str, Any]:
     """Generate and validate a single-shot patch without executing tests."""
+    started = time.perf_counter()
     inventory = inspect_repository(repository_path, include_source=True)
     allowed_paths = _allowed_source_paths(inventory)
     source_files = [
@@ -272,6 +273,7 @@ async def propose_patch_async(repository_path: str) -> dict[str, Any]:
         "changed_files": changed,
         "provider": response.provider,
         "model": response.model,
+        "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "usage": {"input_tokens": response.input_tokens, "output_tokens": response.output_tokens, "latency_ms": response.latency_ms},
         "execution": None,
         "note": "This is a single-shot patch proposal. No tests were run and the original repository was not modified.",
@@ -280,6 +282,7 @@ async def propose_patch_async(repository_path: str) -> dict[str, Any]:
 
 def verify_patch(repository_path: str, patch: str) -> dict[str, Any]:
     """Validate and execute one proposed patch on a disposable copy."""
+    started = time.perf_counter()
     source_root = _resolve_repository(repository_path)
     inventory = inspect_repository(repository_path)
     changed = validate_patch(patch, _allowed_source_paths(inventory))
@@ -294,6 +297,7 @@ def verify_patch(repository_path: str, patch: str) -> dict[str, Any]:
         "patch": patch,
         "changed_files": changed,
         "attempts": 1,
+        "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "execution": execution,
         "note": "The patch was tested on a disposable copy. The original repository was not modified.",
     }
