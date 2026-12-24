@@ -40,3 +40,8 @@ A provider-neutral interface is implemented with an OpenAI-compatible chat-compl
 The test runner invokes a fixed pytest command in a Docker container. It does not accept arbitrary commands. The repository is mounted read-only; the container has no network, a read-only root filesystem, dropped Linux capabilities, no-new-privileges, a non-root user, bounded memory/CPU/PIDs, a temporary filesystem, and a host-side timeout. Docker must be installed and the configured sandbox image must be built before the endpoint can run. The initial image contains pytest only; project-specific dependencies must be supplied through a reviewed image, not fetched at execution time from untrusted project configuration.
 
 The sample discount repository includes a regression test that currently fails because the implementation subtracts the rate as an absolute amount. This is an intentional reproduction fixture, not a passing product test.
+
+
+## Execution-guided repair loop
+
+The repair endpoint requests a unified diff from the LLM, restricts targets to existing scanned production Python files, rejects additions/deletions/renames and test edits, and applies the candidate only to a disposable copy. The fixed pytest command runs against that copy in the Docker sandbox. Failed test output is returned to the model for a bounded retry. The original repository is never modified by the repair endpoint. A passing candidate is labelled verified against the available tests, not proven correct; a human must review and apply it.
