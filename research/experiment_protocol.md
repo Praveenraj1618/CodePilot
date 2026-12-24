@@ -66,3 +66,8 @@ The pilot dataset is intentionally small. Five seeded defects support a first-re
 - Five controlled benchmark defects with regression tests.
 - A repeatable three-condition comparison protocol.
 - At least one end-to-end repair run using a configured API key before presenting any model repair success claim.
+
+
+## Sandbox control patch
+
+`research/fixtures/discount_fix.patch` is a manually reviewed control patch for the separate single-bug discount fixture. CI applies it to a disposable copy and confirms the regression test passes in Docker. This validates the sandbox's successful-execution path; it is not an LLM-generated result and must not be counted as an experimental repair run.
