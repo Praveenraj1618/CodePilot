@@ -42,17 +42,24 @@ def validate_patch(patch: str, allowed_paths: set[str]) -> list[str]:
     if "diff --git " not in patch or "--- " not in patch or "+++ " not in patch:
         raise PatchValidationError("The model did not return a unified Git diff.")
 
-    changed: set[str] = set()
+    old_paths: set[str] = set()
+    new_paths: set[str] = set()
     for line in patch.splitlines():
-        if not line.startswith("+++ b/"):
-            continue
-        raw_path = line[6:].split("\t", 1)[0]
+        if line.startswith("--- a/"):
+            old_paths.add(line[6:].split("\\t", 1)[0])
+        elif line.startswith("+++ b/"):
+            new_paths.add(line[6:].split("\\t", 1)[0])
+
+    for raw_path in old_paths | new_paths:
         pure = PurePosixPath(raw_path)
         if pure.is_absolute() or ".." in pure.parts or not raw_path.endswith(".py"):
             raise PatchValidationError("Patch paths must be relative Python source files.")
         if raw_path not in allowed_paths:
             raise PatchValidationError(f"Patch target is outside the allowed source set: {raw_path}")
-        changed.add(raw_path)
+
+    if old_paths != new_paths:
+        raise PatchValidationError("Patch may modify existing files only; additions, deletions, and renames are not allowed.")
+    changed = new_paths
 
     if not changed:
         raise PatchValidationError("Patch must modify at least one existing source file.")
