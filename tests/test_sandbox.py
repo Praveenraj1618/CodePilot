@@ -46,3 +46,29 @@ def test_runner_reports_missing_docker(monkeypatch):
     monkeypatch.setattr(sandbox.subprocess, "run", fake_run)
     with pytest.raises(sandbox.SandboxExecutionError, match="Docker CLI"):
         sandbox.run_repository_tests("buggy_discount")
+
+
+def test_execute_tests_endpoint_returns_sandbox_evidence(monkeypatch):
+    from app.main import app
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(
+        "app.api.repository_routes.run_repository_tests",
+        lambda path: {
+            "status": "failed",
+            "exit_code": 1,
+            "stdout": "1 failed",
+            "stderr": "",
+            "timeout_seconds": 60,
+            "command": "python -m pytest -q",
+        },
+    )
+    response = TestClient(app).post(
+        "/api/v1/repositories/execute-tests",
+        json={"repository_path": "buggy_discount"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "failed"
+    assert body["network"] == "disabled"
+    assert body["repository_mount"] == "read-only"
