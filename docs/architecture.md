@@ -33,3 +33,10 @@ The static rule engine is isolated in `app.repository.rules`; it receives source
 ## LLM-assisted analysis
 
 A provider-neutral interface is implemented with an OpenAI-compatible chat-completions adapter and a small provider factory. The analysis endpoint passes a bounded source excerpt, dependency edges, and deterministic findings to the model. Repository content is explicitly treated as untrusted input in the system prompt. The model is asked to separate observations from hypotheses and suggest regression tests; it is not allowed to claim test execution or confirmed repair. The API key remains in local environment configuration and is never stored in the repository.
+
+
+## Sandboxed execution
+
+The test runner invokes a fixed pytest command in a Docker container. It does not accept arbitrary commands. The repository is mounted read-only; the container has no network, a read-only root filesystem, dropped Linux capabilities, no-new-privileges, a non-root user, bounded memory/CPU/PIDs, a temporary filesystem, and a host-side timeout. Docker must be installed and the configured sandbox image must be built before the endpoint can run. The initial image contains pytest only; project-specific dependencies must be supplied through a reviewed image, not fetched at execution time from untrusted project configuration.
+
+The sample discount repository includes a regression test that currently fails because the implementation subtracts the rate as an absolute amount. This is an intentional reproduction fixture, not a passing product test.
