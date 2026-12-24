@@ -13,6 +13,9 @@ class LLMResponse:
     content: str
     model: str | None = None
     provider: str | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    latency_ms: int | None = None
 
 
 class LLMProvider(ABC):
