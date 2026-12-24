@@ -85,3 +85,12 @@ The included discount example has an intentionally failing regression test. The 
 Use `POST /api/v1/repositories/repair` with `{"repository_path":"buggy_discount"}`. CodePilot asks the configured model for a unified diff, validates that it only changes already-scanned production Python files, applies it to a disposable copy, and runs the repository's pytest suite in the Docker sandbox. Failed test output is fed back for another bounded attempt (`MAX_REPAIR_ATTEMPTS`, capped at five).
 
 A `verified_candidate` means the candidate passed the available test suite in the disposable sandbox. It is not proof of correctness. The original repository is never modified by this endpoint; inspect and apply the returned patch manually after review. Tests, configuration, docs, and workflows are not valid patch targets.
+
+
+## Local dashboard
+
+Start the API and open http://127.0.0.1:8000/. The dashboard can inspect a repository, request LLM analysis, generate a one-shot patch, run tests in Docker, verify a patch once, or run the bounded iterative repair loop. The OpenAPI explorer remains available at http://127.0.0.1:8000/docs.
+
+## Research comparison
+
+The three experimental conditions and scoring procedure are documented in [research/experiment_protocol.md](research/experiment_protocol.md). Use [research/results_template.csv](research/results_template.csv) to record runs. The current benchmark has five seeded defects; do not present the pilot as broad evidence of general repair performance.
