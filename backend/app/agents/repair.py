@@ -46,21 +46,33 @@ def validate_patch(patch: str, allowed_paths: set[str]) -> list[str]:
 
     old_paths: set[str] = set()
     new_paths: set[str] = set()
+    diff_paths: set[str] = set()
     for line in patch.splitlines():
-        if line.startswith("--- a/"):
+        if line.startswith("diff --git "):
+            parts = line.split()
+            if len(parts) != 4 or not parts[2].startswith("a/") or not parts[3].startswith("b/"):
+                raise PatchValidationError("Malformed Git diff header.")
+            old_header = parts[2][2:]
+            new_header = parts[3][2:]
+            if old_header != new_header:
+                raise PatchValidationError("File renames are not allowed.")
+            diff_paths.add(old_header)
+        elif line.startswith("--- a/"):
             old_paths.add(line[6:].split("\\t", 1)[0])
         elif line.startswith("+++ b/"):
             new_paths.add(line[6:].split("\\t", 1)[0])
+        elif line.startswith(("new file mode ", "deleted file mode ", "old mode ", "new mode ", "rename from ", "rename to ", "GIT binary patch")):
+            raise PatchValidationError("Patch may change file contents only; mode changes and binary patches are not allowed.")
 
-    for raw_path in old_paths | new_paths:
+    for raw_path in old_paths | new_paths | diff_paths:
         pure = PurePosixPath(raw_path)
         if pure.is_absolute() or ".." in pure.parts or not raw_path.endswith(".py"):
             raise PatchValidationError("Patch paths must be relative Python source files.")
         if raw_path not in allowed_paths:
             raise PatchValidationError(f"Patch target is outside the allowed source set: {raw_path}")
 
-    if old_paths != new_paths:
-        raise PatchValidationError("Patch may modify existing files only; additions, deletions, and renames are not allowed.")
+    if old_paths != new_paths or old_paths != diff_paths:
+        raise PatchValidationError("Patch may modify existing files in place only; additions, deletions, and renames are not allowed.")
     changed = new_paths
 
     if not changed:
