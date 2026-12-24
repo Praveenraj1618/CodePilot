@@ -22,9 +22,9 @@ def _resolve_repository(repository_path: str) -> Path:
     workspace = Path(settings.workspace_root)
     if not workspace.is_absolute():
         workspace = _project_root() / workspace
-    workspace = workspace.resolve()
     if workspace.is_symlink():
         raise RepositoryScanError("Workspace root must not be a symbolic link.")
+    workspace = workspace.resolve()
     candidate = workspace / raw
     try:
         resolved = candidate.resolve(strict=True)
