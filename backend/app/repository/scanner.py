@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 from app.core.config import get_settings
 from app.repository.context import build_repository_context
+from app.repository.rules import analyze_python_source
 
 IGNORED_DIRS = {".git", ".hg", ".svn", ".venv", "venv", "env", "__pycache__", "node_modules", "dist", "build", ".mypy_cache", ".pytest_cache", ".tox", ".idea", ".vscode"}
 
@@ -43,7 +44,7 @@ def _parse_python_file(path: Path, relative_path: str, max_bytes: int) -> dict[s
     try:
         size = path.stat().st_size
         if size > max_bytes:
-            return {"path": relative_path, "status": "skipped", "reason": f"File exceeds the {max_bytes}-byte scan limit.", "size_bytes": size, "functions": [], "classes": [], "imports": []}
+            return {"path": relative_path, "status": "skipped", "reason": f"File exceeds the {max_bytes}-byte scan limit.", "size_bytes": size, "functions": [], "classes": [], "imports": [], "findings": []}
         source = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as exc:
         return {"path": relative_path, "status": "error", "reason": str(exc), "functions": [], "classes": [], "imports": []}
@@ -67,7 +68,8 @@ def _parse_python_file(path: Path, relative_path: str, max_bytes: int) -> dict[s
         def visit_ImportFrom(self, node):
             imports.append("." * node.level + (node.module or ""))
     Visitor().visit(tree)
-    return {"path": relative_path, "status": "parsed", "size_bytes": size, "functions": functions, "classes": classes, "imports": sorted(set(imports))}
+    findings = analyze_python_source(source, tree, relative_path)
+    return {"path": relative_path, "status": "parsed", "size_bytes": size, "functions": functions, "classes": classes, "imports": sorted(set(imports)), "findings": findings}
 
 def inspect_repository(repository_path: str) -> dict[str, Any]:
     """Inventory Python files beneath the configured workspace directory."""
