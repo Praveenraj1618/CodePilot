@@ -67,3 +67,14 @@ CodePilot includes an OpenAI-compatible chat-completions adapter. Copy `.env.exa
 Never paste API keys into issues, commits, or chat. The key is read from the local environment.
 
 Use `POST /api/v1/repositories/analyze` with `{"repository_path":"static_findings"}`. CodePilot combines deterministic findings with bounded source context and asks the model for prioritized hypotheses and regression-test suggestions. This endpoint is advisory: it does not execute code, generate a patch, or claim a repair was verified. Without a configured API key, the endpoint returns HTTP 503 while static inspection remains available.
+
+
+## Sandboxed test execution
+
+Build the isolated runner image once:
+
+    docker build -t codepilot-sandbox:py310 -f docker/sandbox/Dockerfile .
+
+Then call `POST /api/v1/repositories/execute-tests` with `{"repository_path":"buggy_discount"}`. CodePilot runs only `python -m pytest -q`; callers cannot submit arbitrary shell commands. The repository is mounted read-only, networking is disabled, and the container has memory, CPU, process-count, filesystem, capability, and wall-clock limits.
+
+The included discount example has an intentionally failing regression test. The endpoint should return `status: failed` with the assertion output. This is the baseline reproduction that a later repair step must turn green. The sandbox image currently includes pytest only; repositories needing third-party dependencies require an explicitly reviewed, pinned sandbox image rather than installing packages from untrusted repository files at runtime.
