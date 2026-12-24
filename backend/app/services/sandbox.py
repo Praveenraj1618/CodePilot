@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import subprocess
+import time
 from typing import Any
 
 from app.core.config import get_settings
@@ -16,6 +17,7 @@ def run_tests_in_directory(root_path: str) -> dict[str, Any]:
     """Run pytest in a trusted, internally-created directory inside Docker."""
     from pathlib import Path
 
+    started = time.perf_counter()
     root = Path(root_path).resolve(strict=True)
     if not root.is_dir():
         raise SandboxExecutionError("Sandbox test target must be a directory.")
@@ -53,6 +55,7 @@ def run_tests_in_directory(root_path: str) -> dict[str, Any]:
             "stdout": stdout[-20000:],
             "stderr": stderr[-20000:],
             "timeout_seconds": settings.sandbox_timeout_seconds,
+            "elapsed_ms": round((time.perf_counter() - started) * 1000),
             "command": "python -m pytest -q",
         }
     except FileNotFoundError as exc:
@@ -71,6 +74,7 @@ def run_tests_in_directory(root_path: str) -> dict[str, Any]:
         "stdout": (result.stdout or "")[-20000:],
         "stderr": (result.stderr or "")[-20000:],
         "timeout_seconds": settings.sandbox_timeout_seconds,
+        "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "command": "python -m pytest -q",
     }
 
