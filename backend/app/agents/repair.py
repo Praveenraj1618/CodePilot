@@ -88,11 +88,23 @@ def _copy_repository(source: Path, destination: Path) -> None:
         ignored = set()
         for name in names:
             candidate = Path(directory) / name
-            if name in IGNORED_COPY_ITEMS or candidate.is_symlink():
+            sensitive = (
+                name == ".env"
+                or (name.startswith(".env.") and name != ".env.example")
+                or name in {".netrc", ".npmrc", ".pypirc", "credentials.json", "id_rsa", "id_ed25519"}
+                or candidate.suffix.lower() in {".pem", ".key", ".p12", ".pfx"}
+            )
+            if name in IGNORED_COPY_ITEMS or candidate.is_symlink() or sensitive:
                 ignored.add(name)
         return ignored
 
     shutil.copytree(source, destination, ignore=ignore, symlinks=False)
+    for current, directories, filenames in os.walk(destination):
+        os.chmod(current, 0o755)
+        for filename in filenames:
+            candidate = Path(current) / filename
+            if not candidate.is_symlink():
+                os.chmod(candidate, 0o644)
 
 
 def _apply_patch(candidate_root: Path, patch: str) -> None:
