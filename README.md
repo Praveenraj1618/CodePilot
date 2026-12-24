@@ -94,3 +94,10 @@ Start the API and open http://127.0.0.1:8000/. The dashboard can inspect a repos
 ## Research comparison
 
 The three experimental conditions and scoring procedure are documented in [research/experiment_protocol.md](research/experiment_protocol.md). Use [research/results_template.csv](research/results_template.csv) to record runs. The current benchmark has five seeded defects; do not present the pilot as broad evidence of general repair performance.
+
+
+## First review
+
+- Live demo checklist: [docs/first_review_demo.md](docs/first_review_demo.md)
+- Readiness and known gaps: [docs/first_review_status.md](docs/first_review_status.md)
+- Experiment methodology: [research/experiment_protocol.md](research/experiment_protocol.md)
