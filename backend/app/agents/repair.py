@@ -1,6 +1,7 @@
 """Bounded LLM patch proposal and execution-guided verification loop."""
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -159,6 +160,7 @@ async def generate_and_verify_patch_async(repository_path: str) -> dict[str, Any
         try:
             changed_paths = validate_patch(patch, allowed_paths)
             with tempfile.TemporaryDirectory(prefix="codepilot-repair-") as temporary:
+                os.chmod(temporary, 0o755)
                 candidate_root = Path(temporary) / "repository"
                 _copy_repository(source_root, candidate_root)
                 _apply_patch(candidate_root, patch)
