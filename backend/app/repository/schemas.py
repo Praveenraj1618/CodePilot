@@ -1,0 +1,4 @@
+from pydantic import BaseModel, Field
+
+class RepositoryInspectRequest(BaseModel):
+    repository_path: str = Field(min_length=1, max_length=240, description="Path relative to the configured CodePilot workspace root.", examples=["buggy_discount"])
