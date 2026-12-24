@@ -1,0 +1,9 @@
+FROM python:3.10-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+RUN pip install --no-cache-dir pytest==8.3.5
+
+WORKDIR /workspace
+USER 65534:65534
